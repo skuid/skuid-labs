@@ -1,5 +1,12 @@
 # Integrate Lightning Screen Flows with Skuid 
 
+> **Now built into Nintex Apps for Salesforce.** As of release 17.14.4, the **Launch screen flow** action does this natively: pick an action, choose the flow, map inputs and the flow opens over the page. No custom Aura component or JavaScript needed.
+>
+> - Announcement: [New in Nintex Apps for Salesforce: screen flow action and Agentforce chat](https://community.nintex.com/nintex-apps-for-salesforce-108/new-in-nintex-apps-for-salesforce-screen-flow-action-and-agentforce-chat-74397)
+> - Docs: [Use the Screen flow action](https://help.nintex.com/en-US/nwc/Content/appdev/data/salesforce.htm#Use_the_Screen_flow_action) (release notes: [Nintex Apps for Salesforce release notes](https://help.nintex.com/en-US/platform/ReleaseNotes/SkuidSFX.htm))
+>
+> **Use the built-in action for new work.** This experiment is still useful because its modal can hold any Lightning component, not only a flow. It's also a reference for cases the action doesn't cover yet, like record or collection inputs, or passing flow output variables back to the page.
+
 ## Description
 
 This walkthrough explains how to launch a Lightning screen flow from a Skuid page, as well as how to pass variable values into the screen flow if necessary. This allows Skuid builders to utilize already-built Lightning screen flows from their Skuid pages without needing to rebuild existing functionality.
