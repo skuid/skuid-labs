@@ -1,5 +1,4 @@
 <skuid__page unsavedchangeswarning="yes" personalizationmode="server" showsidebar="true" showheader="true">
-	<background type="none"/>
 	<models>
 		<model id="masterPagesLookup" query="true" processonclient="true" type="readwrite" datasource="SkuidLocal" label="Page" labelplural="Pages" namefield="name" uniqueId="sk-3dKp-1466">
 			<fields uniqueId="sk-3dKp-1472">
@@ -27,6 +26,7 @@
 					<batchfields/>
 				</field>
 				<field id="content" label="Content" ispolymorphic="false" isnamepointing="false" displaytype="STRING" accessible="true" filterable="true"/>
+				<field id="format_version" label="Format Version" displaytype="TEXT" accessible="true" filterable="true"/>
 				<field id="master_page_name" displaytype="FORMULA" uionly="true" ogdisplaytype="TEXT" readonly="true" returntype="TEXT">
 					<formula>MODEL_LOOKUP('masterPagesLookup', 'name', 'id', {{master_page_id}})</formula>
 				</field>
@@ -34,10 +34,6 @@
 			<idfields>
 				<field>id</field>
 			</idfields>
-			<conditions logic="" uniqueId="sk-3dKp-1484">
-				<condition type="fieldvalue" value="" enclosevalueinquotes="true" sourcetype="param" sourceparam="search" state="filterableoff" inactive="true" name="search"/>
-				<condition type="fieldvalue" value="" enclosevalueinquotes="true" sourcetype="param" sourceparam="apiVersion" state="filterableoff" inactive="true" name="apiVersion"/>
-			</conditions>
 			<actions uniqueId="sk-3dKp-1485"/>
 			<methods uniqueId="sk-3dKp-1467">
 				<method type="query" verb="GET" uniqueId="sk-3dKp-1468" payloadcontenttype="JSON" limitmethod="simple" simplerecordslimitparameter="limit" limit="20" paginationmethod="simple" offsetparameter="offset" endpoint="/objects/page?order=-updated_at{{#search}}&amp;search={{.}}{{/search}}&amp;where={&quot;is_master_page&quot;:&quot;false&quot;{{#apiVersion}},&quot;api_version&quot;:&quot;{{apiVersion}}&quot;{{/apiVersion}}}"/>
@@ -45,6 +41,13 @@
 				<method type="update" verb="PATCH" successif="requestsucceeds" sendchanges="asjsoninbody" endpoint="/objects/page/{{id}}" uniqueId="sk-3dKp-1470"/>
 				<method type="delete" verb="DELETE" endpoint="/objects/page/{{id}}" successif="requestsucceeds" uniqueId="sk-3dKp-1471"/>
 			</methods>
+			<conditions>
+				<class id="client">
+					<condition type="fieldvalue" value="" enclosevalueinquotes="true" sourcetype="param" sourceparam="search" state="filterableoff" inactive="true" name="search"/>
+					<condition type="fieldvalue" value="" enclosevalueinquotes="true" sourcetype="param" sourceparam="apiVersion" state="filterableoff" inactive="true" name="apiVersion"/>
+				</class>
+				<class id="parameter"/>
+			</conditions>
 		</model>
 		<model id="variableStore" query="true" createrowifnonefound="false" datasource="Ui-Only" processonclient="true">
 			<fields>
@@ -55,6 +58,9 @@
 				<field id="masterPageName" displaytype="TEXT" length="255" label="masterPageName"/>
 				<field id="newName" displaytype="TEXT" length="255" label="Name"/>
 				<field id="apiVersion" displaytype="TEXT" length="255"/>
+				<field id="formatVersion" displaytype="TEXT" length="255" label="Format Version" helptext="The format_version of the page being converted. The new page inherits it."/>
+				<field id="sourcePageId" displaytype="TEXT" length="255" label="Source Page ID" helptext="The ID of the page being converted. Used to look up its app(s)."/>
+				<field id="appPageIds" displaytype="TEXT" length="255" label="App Page IDs" helptext="JSON array of page IDs in the same app(s) as the source page. Used to filter principal page options."/>
 			</fields>
 			<conditions/>
 			<actions/>
@@ -72,21 +78,73 @@
 				<condition type="fieldvalue" value="" enclosevalueinquotes="true" sourcetype="param" sourceparam="is_master_page" state="filterableoff" inactive="true" name="is_master_page"/>
 				<condition type="modelmerge" value="" sourcetype="param" sourceparam="apiVersion" inactive="false" operator="=" model="variableStore" enclosevalueinquotes="true" mergefield="apiVersion" novaluebehavior="deactivate"/>
 				<condition type="fieldvalue" value="" enclosevalueinquotes="true" sourcetype="param" sourceparam="search" state="filterableoff" inactive="true" name="search"/>
+				<condition type="fieldvalue" value="" enclosevalueinquotes="false" sourcetype="param" sourceparam="appPageIds" state="filterableoff" inactive="true" name="appPageIds"/>
 			</conditions>
 			<actions uniqueId="sk-3dKp-1485"/>
 			<methods uniqueId="sk-3dKp-1467">
-				<method type="query" verb="GET" uniqueId="sk-3dKp-1468" payloadcontenttype="JSON" limitmethod="simple" simplerecordslimitparameter="limit" limit="20" paginationmethod="simple" offsetparameter="offset" endpoint="/objects/page?where={&quot;is_master_page&quot;:&quot;true&quot;{{#apiVersion}},&quot;api_version&quot;:&quot;{{apiVersion}}&quot;{{/apiVersion}}}{{#search}}&amp;search={{.}}{{/search}}"/>
+				<method type="query" verb="GET" uniqueId="sk-3dKp-1468" payloadcontenttype="JSON" limitmethod="simple" simplerecordslimitparameter="limit" limit="20" paginationmethod="simple" offsetparameter="offset" endpoint="/objects/page?where={&quot;is_master_page&quot;:&quot;true&quot;{{#apiVersion}},&quot;api_version&quot;:&quot;{{apiVersion}}&quot;{{/apiVersion}}}{{#appPageIds}}&amp;whereIn={&quot;id&quot;:{{{appPageIds}}}}{{/appPageIds}}{{#search}}&amp;search={{.}}{{/search}}"/>
+			</methods>
+		</model>
+		<model id="sourceAppPages" query="false" createrowifnonefound="false" processonclient="true" type="readonly" datasource="SkuidLocal" label="App Page" labelplural="App Pages" unloadwarningifunsavedchanges="false">
+			<fields>
+				<field id="id" label="Id" readonly="true" displaytype="TEXT"/>
+				<field id="app_id" label="App Id" displaytype="TEXT"/>
+				<field id="page_id" label="Page Id" displaytype="TEXT"/>
+				<field id="ntx_container_id" label="Container Id" displaytype="TEXT"/>
+			</fields>
+			<idfields>
+				<field>id</field>
+			</idfields>
+			<conditions>
+				<condition type="fieldvalue" value="" enclosevalueinquotes="true" sourcetype="param" sourceparam="pageId" state="filterableoff" inactive="true" name="pageId"/>
+			</conditions>
+			<actions/>
+			<methods>
+				<method type="query" verb="GET" payloadcontenttype="JSON" endpoint="/objects/app_page?where={&quot;page_id&quot;:&quot;{{pageId}}&quot;}&amp;fields=id,app_id,page_id,ntx_container_id"/>
+			</methods>
+		</model>
+		<model id="appPagesInApps" query="false" createrowifnonefound="false" processonclient="true" type="readonly" datasource="SkuidLocal" label="App Page" labelplural="App Pages" unloadwarningifunsavedchanges="false">
+			<fields>
+				<field id="id" label="Id" readonly="true" displaytype="TEXT"/>
+				<field id="app_id" label="App Id" displaytype="TEXT"/>
+				<field id="page_id" label="Page Id" displaytype="TEXT"/>
+			</fields>
+			<idfields>
+				<field>id</field>
+			</idfields>
+			<conditions>
+				<condition type="fieldvalue" value="" enclosevalueinquotes="false" sourcetype="param" sourceparam="appIds" state="filterableoff" inactive="true" name="appIds"/>
+			</conditions>
+			<actions/>
+			<methods>
+				<method type="query" verb="GET" payloadcontenttype="JSON" endpoint="/objects/app_page?fields=id,app_id,page_id&amp;limit=1001{{#appIds}}&amp;whereIn={&quot;app_id&quot;:{{{appIds}}}}{{/appIds}}"/>
+			</methods>
+		</model>
+		<model id="newAppPages" query="false" createrowifnonefound="false" processonclient="true" type="readwrite" datasource="SkuidLocal" label="App Page" labelplural="App Pages" unloadwarningifunsavedchanges="false">
+			<fields>
+				<field id="id" label="Id" readonly="true" displaytype="TEXT"/>
+				<field id="app_id" label="App Id" displaytype="TEXT"/>
+				<field id="page_id" label="Page Id" displaytype="TEXT"/>
+				<field id="ntx_container_id" label="Container Id" displaytype="TEXT"/>
+			</fields>
+			<idfields>
+				<field>id</field>
+			</idfields>
+			<conditions/>
+			<actions/>
+			<methods>
+				<method type="insert" verb="POST" payloadcontenttype="JSON" successif="requestsucceeds" sendchanges="asjsoninbody" insertresponse="recordinbody" endpoint="/objects/app_page"/>
 			</methods>
 		</model>
 	</models>
 	<components>
-		<skuid__table uniqueid="sk-3PxA-602" allowColumnOrdering="false" resetPaginationOnQuery="false" showListHeader="true" showListFooter="true" mode="readonly" model="pages" pageSize="10" showSaveCancel="false" showErrorsInline="true" rowHeightStrategy="fit" allowColumnHiding="false" allowSortingByColumn="false">
+		<skuid__table allowColumnOrdering="false" resetPaginationOnQuery="false" showListHeader="true" showListFooter="true" mode="readonly" model="pages" pageSize="10" showSaveCancel="false" showErrorsInline="true" rowHeightStrategy="fit" allowColumnHiding="false" allowSortingByColumn="false" uniqueId="sk-3PxA-602">
 			<fields>
-				<field type="COMBO" label="Page Name" template="{{name}}" redirectType="customurl" window="blank" rootUrl="/ui/page/compose/{{id}}" uniqueid="fi-2WGq-27317">
+				<field type="COMBO" label="Page Name" template="{{name}}" redirectType="customurl" window="blank" rootUrl="/ui/page/compose/{{id}}" uniqueId="fi-2WGq-27317">
 					<interactions/>
 				</field>
-				<field uniqueid="fi-3PxA-603" id="api_version"/>
-				<field type="COMBO" label="Principal Page Name" uniqueid="fi-2WHB-30204" redirectType="customurl" window="blank" rootUrl="/ui/page/compose/{{master_page_id}}" template="{{master_page_name}}"/>
+				<field id="api_version" uniqueId="fi-3PxA-603"/>
+				<field type="COMBO" label="Principal Page Name" redirectType="customurl" window="blank" rootUrl="/ui/page/compose/{{master_page_id}}" template="{{master_page_name}}" uniqueId="fi-2WHB-30204"/>
 			</fields>
 			<filters>
 				<skuid__filter uniqueId="sk-2WFs-14039" type="select" conditionSource="manual" labelMode="manual" label="API Version" conditionName="apiVersion" createFilterOffOption="true" filterOffOptionLabel="All" rememberInPersonalization="false">
@@ -101,17 +159,25 @@
 				</skuid__filter>
 			</filters>
 			<actions/>
-			<massActions></massActions>
+			<massActions/>
 			<rowActions>
-				<action type="multi" label="Convert to normal page" icon="sk-webicon-font-awesome:chain-broken">
-					<actions>
+				<action type="multi" label="Convert to normal page" icon="sk-webicon-font-awesome:chain-broken" uniqueId="sk-29o1-18916">
+					<tooltip/>
+					<actions label="Table click">
 						<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
 						<action type="createRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context">
 							<defaults>
 								<default valuesource="fieldvalue" field="oldContent" enclosevalueinquotes="true" value="{{content}}"/>
 								<default valuesource="fieldvalue" field="newName" enclosevalueinquotes="true" value="{{name}}-Detached"/>
 								<default valuesource="fieldvalue" field="apiVersion" enclosevalueinquotes="true" value="{{api_version}}"/>
+								<default valuesource="fieldvalue" field="formatVersion" enclosevalueinquotes="true" value="{{format_version}}"/>
+								<default valuesource="fieldvalue" field="sourcePageId" enclosevalueinquotes="true" value="{{id}}"/>
 							</defaults>
+						</action>
+						<action type="custom" snippet="loadSourceAppContext">
+							<onerroractions>
+								<action type="blockUI" message="There was an error loading the page's app" timeout="3000"/>
+							</onerroractions>
 						</action>
 						<action type="custom" snippet="childPageToNormalPage">
 							<onerroractions>
@@ -121,30 +187,38 @@
 						<action type="action-sequence" action-sequence-id="08bc0954-07ab-4042-93dd-f4b3266dbdf3"/>
 					</actions>
 					<renderConditions logictype="and">
-						<rendercondition type="blank" operator="!=" fieldmodel="pages" sourcetype="fieldvalue" field="master_page_id" fieldtargetobjects="SkuidLocal" value="null" enclosevalueinquotes="false"/>
+						<condition sourcetype="statement" sourcestatement="sk-29o1-18912"/>
 					</renderConditions>
 				</action>
-				<action type="multi" label="Convert to dependent page" icon="sk-webicon-font-awesome:sitemap">
-					<actions>
+				<action type="multi" label="Convert to dependent page" icon="sk-webicon-font-awesome:sitemap" uniqueId="sk-29o1-18916">
+					<tooltip/>
+					<actions label="Table click">
 						<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
 						<action type="createRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context">
 							<defaults>
 								<default valuesource="fieldvalue" field="oldContent" enclosevalueinquotes="true" value="{{content}}"/>
 								<default valuesource="fieldvalue" field="newName" enclosevalueinquotes="true" value="{{name}}"/>
 								<default valuesource="fieldvalue" field="apiVersion" enclosevalueinquotes="true" value="{{api_version}}"/>
+								<default valuesource="fieldvalue" field="formatVersion" enclosevalueinquotes="true" value="{{format_version}}"/>
+								<default valuesource="fieldvalue" field="sourcePageId" enclosevalueinquotes="true" value="{{id}}"/>
 							</defaults>
+						</action>
+						<action type="custom" snippet="loadSourceAppContext">
+							<onerroractions>
+								<action type="blockUI" message="There was an error loading the page's app" timeout="3000"/>
+							</onerroractions>
 						</action>
 						<action type="action-sequence" action-sequence-id="3fd5a006-aecc-4f5a-88bc-0f21be565b1e"/>
 					</actions>
 					<renderConditions logictype="and">
-						<rendercondition type="blank" fieldmodel="pages" sourcetype="fieldvalue" fieldtargetobjects="SkuidLocal" enclosevalueinquotes="false" sourceproperty="isNew" operator="=" field="master_page_id"/>
-						<rendercondition type="fieldvalue" operator="!=" enclosevalueinquotes="false" fieldmodel="pages" sourcetype="fieldvalue" field="is_master_page" fieldtargetobjects="SkuidLocal" value="true"/>
+						<condition sourcetype="statement" sourcestatement="sk-29o1-18913"/>
 					</renderConditions>
 				</action>
 			</rowActions>
 			<sorting/>
 			<filtering enableSearch="true" searchMethod="server" emptySearchBehavior="query" searchConditionName="search"/>
 			<exportProperties useTableColumns="true" enableExportOptionOnTable="false"/>
+			<interactions/>
 		</skuid__table>
 	</components>
 	<resources>
@@ -211,18 +285,31 @@ var pageRegionAreas = (r.apiVersion=='v2')? Array.prototype.slice.call(principal
 if (pageRegionAreas.length === 0) {
   throw ("The chosen principal page has no page regions. Please update the page and try again.")
 } else {
-  // Create pageregionscontents node to nest all pageregioncontent nodes
+  // XML attribute names are case-sensitive: v2 pages use "uniqueId", v1 pages use "uniqueid"
+  var uniqueIdAttr = (r.apiVersion=='v2') ? 'uniqueId' : 'uniqueid'
+  function getUniqueId(el) {
+    return el.getAttribute('uniqueId') || el.getAttribute('uniqueid')
+  }
+
+  // Use the first principal page region that has an id
+  var targetRegion = pageRegionAreas.find(function (pra) { return !!getUniqueId(pra) })
+  if (!targetRegion) {
+    throw ("The chosen principal page's page regions have no unique id. Please update the page and try again.")
+  }
+  var regionid = getUniqueId(targetRegion)
+
+  // Remove any page region content the page might already have, so there is only one
+  Array.prototype.slice.call(xmlDoc.getElementsByTagName('pageregioncontents')).forEach(function (old) {
+    old.parentNode.removeChild(old)
+  })
+
+  // Create pageregioncontents node with a single pageregioncontent for the principal page region
   var pageregioncontents = xmlDoc.createElement("pageregioncontents");
   xmlDoc.getElementsByTagName('models')[0].after(pageregioncontents)
-
-  // Parse existing page regions, and create nodes for dependent page
-  pageRegionAreas.forEach(function (pra) {
-    var regionid = pra.getAttribute('uniqueid')
-    newPageRegion = xmlDoc.createElement("pageregioncontent");
-    newPageRegion.setAttribute("regionid", regionid)
-    newPageRegion.setAttribute('uniqueid', skuid.utils.generateUniqueId())
-    pageregioncontents.append(newPageRegion)
-  })
+  var newPageRegion = xmlDoc.createElement("pageregioncontent");
+  newPageRegion.setAttribute("regionid", regionid)
+  newPageRegion.setAttribute(uniqueIdAttr, skuid.utils.generateUniqueId())
+  pageregioncontents.append(newPageRegion)
 
   // Now get all the old components into an array
   components = []
@@ -249,23 +336,117 @@ if (pageRegionAreas.length === 0) {
     }
   })
 
-  // Move the components node beneath models node
-  xmlDoc.getElementsByTagName('pageregioncontent')[0].append(newComponentsNode)
+  // Put the original page's components inside the principal page region content
+  newPageRegion.append(newComponentsNode)
 
   // Stringify the XML and update the model row
   var oSerializer = new XMLSerializer();
   var sXML = oSerializer.serializeToString(xmlDoc);
   variableStore.updateRow(r, { newContent: sXML })
 }</jsitem>
+			<jsitem location="inlinesnippet" name="loadSourceAppContext" cachelocation="false">// loadSourceAppContext
+// Looks up the app(s) the source page belongs to (app_page records), then
+// finds every page in those app(s) so the principal page list can be limited
+// to principal pages in the same app. If the source page is not in any app,
+// the principal page list is left unfiltered.
+var variableStore = skuid.$M('variableStore')
+var sourceAppPages = skuid.$M('sourceAppPages')
+var appPagesInApps = skuid.$M('appPagesInApps')
+var masterPages = skuid.$M('masterPages')
+var r = variableStore.getFirstRow()
+
+function setParam(model, name, value) {
+  var condition = model.getConditionByName(name)
+  if (value) {
+    model.setCondition(condition, value)
+  } else {
+    model.deactivateCondition(condition)
+  }
+}
+
+function uniqueValues(model, field) {
+  var values = []
+  model.getRows().forEach(function (row) {
+    if (row[field]) {
+      if (values.indexOf(row[field]) === -1) values.push(row[field])
+    }
+  })
+  return values
+}
+
+function clearAppFilter() {
+  setParam(appPagesInApps, 'appIds', null)
+  setParam(masterPages, 'appPageIds', null)
+  variableStore.updateRow(r, { appPageIds: '' })
+}
+
+if (!r.sourcePageId) {
+  sourceAppPages.emptyData()
+  clearAppFilter()
+  return
+}
+
+setParam(sourceAppPages, 'pageId', r.sourcePageId)
+
+return Promise.resolve(sourceAppPages.updateData()).then(function () {
+  var appIds = uniqueValues(sourceAppPages, 'app_id')
+  if (appIds.length === 0) {
+    console.log('Source page is not in an app; principal pages will not be filtered.')
+    clearAppFilter()
+    return
+  }
+  setParam(appPagesInApps, 'appIds', JSON.stringify(appIds))
+  return Promise.resolve(appPagesInApps.updateData()).then(function () {
+    var pageIdsJson = JSON.stringify(uniqueValues(appPagesInApps, 'page_id'))
+    setParam(masterPages, 'appPageIds', pageIdsJson)
+    variableStore.updateRow(r, { appPageIds: pageIdsJson })
+  })
+})</jsitem>
+			<jsitem location="inlinesnippet" name="createAppPagesForNewPage" cachelocation="false">// createAppPagesForNewPage
+// Adds the newly saved page to every app the source page belongs to by
+// creating app_page records that mirror the source page's app_page records.
+var pagesModel = skuid.$M('pages')
+var sourceAppPages = skuid.$M('sourceAppPages')
+var newAppPages = skuid.$M('newAppPages')
+
+// The new page was prepended to the pages model and has just been saved
+var newPage = pagesModel.getFirstRow()
+if (!newPage || !newPage.id) {
+  throw ('Could not find the new page to add to an app.')
+}
+
+var sourceRows = sourceAppPages.getRows()
+if (sourceRows.length === 0) {
+  console.log('Source page is not in an app; no app_page records to create.')
+  return
+}
+
+newAppPages.emptyData()
+sourceRows.forEach(function (src) {
+  var values = { app_id: src.app_id, page_id: newPage.id }
+  if (src.ntx_container_id) values.ntx_container_id = src.ntx_container_id
+  var row = newAppPages.createRow({ doAppend: true })
+  newAppPages.updateRow(row, values)
+})
+
+return Promise.resolve(newAppPages.save()).then(function (result) {
+  if (result) {
+    if (result.totalsuccess === false) {
+      throw ('Failed to add the new page to its app.')
+    }
+  }
+})</jsitem>
 		</javascript>
-		<actionsequences uniqueid="sk-3P_R-725">
-			<actionsequence id="8dabbb26-bf41-4f73-97b0-ef87a3d05ca9" label="createNewPageFromConvertedContent" type="reusable" uniqueid="sk-3P_R-726">
+		<actionsequences uniqueId="sk-3P_R-725">
+			<actionsequence id="8dabbb26-bf41-4f73-97b0-ef87a3d05ca9" label="createNewPageFromConvertedContent" type="reusable" uniqueId="sk-3P_R-726">
 				<actions>
 					<action type="createRow" model="pages" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="all">
 						<defaults>
 							<default valuesource="fieldvalue" field="name" enclosevalueinquotes="true" value="{{$Model.variableStore.data.0.newName}}"/>
 							<default valuesource="fieldvalue" field="content" enclosevalueinquotes="true" value="{{$Model.variableStore.data.0.newContent}}"/>
 							<default valuesource="fieldvalue" field="api_version" enclosevalueinquotes="true" value="{{$Model.variableStore.data.0.apiVersion}}"/>
+							<default valuesource="fieldvalue" field="format_version" enclosevalueinquotes="true" value="{{$Model.variableStore.data.0.formatVersion}}"/>
+							<default valuesource="fieldvalue" field="is_master_page" enclosevalueinquotes="false" value="false"/>
 						</defaults>
 					</action>
 					<action type="branch" whenfinished="continue" model="variableStore">
@@ -290,121 +471,200 @@ if (pageRegionAreas.length === 0) {
 							</action>
 						</onerroractions>
 					</action>
+					<action type="custom" snippet="createAppPagesForNewPage">
+						<onerroractions>
+							<action type="blockUI" message="The page was created, but it could not be added to the original page's app." timeout="4000"/>
+						</onerroractions>
+					</action>
 					<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
 				</actions>
-				<description>Uses the currently stored name and content variables to create a new row on the pages model and save it. If the variable store has a principal page ID, we're trying to save a new dependent page, so there's a branch to account for that.</description>
+				<description>Uses the currently stored name, content and format version variables to create a new row on the pages model and save it. If the variable store has a principal page ID, we're trying to save a new dependent page, so there's a branch to account for that. After saving, the new page is added to every app the original page belongs to (app_page records).</description>
 				<inputs/>
 			</actionsequence>
-			<actionsequence id="3fd5a006-aecc-4f5a-88bc-0f21be565b1e" label="showMasterPageList" type="reusable" uniqueid="sk-3Tqu-4752">
+			<actionsequence id="3fd5a006-aecc-4f5a-88bc-0f21be565b1e" label="showMasterPageList" type="reusable" uniqueId="sk-3Tqu-4752">
 				<actions>
 					<action type="requeryModels" behavior="standard">
 						<models>
 							<model>masterPages</model>
 						</models>
 					</action>
-					<action type="showModal">
-						<skuid__modal title="Principal page" width="90%">
-							<components>
-								<skuid__text uniqueid="sk-3Us7-5276" contents="Which principal page would you like to use?"/>
-								<skuid__table uniqueid="sk-3TiA-1666" allowColumnOrdering="false" resetPaginationOnQuery="false" showListHeader="true" showListFooter="true" mode="read" model="masterPages" pageSize="10" showSaveCancel="false" showErrorsInline="true" rowHeightStrategy="fit" allowColumnHiding="false" allowSortingByColumn="false">
-									<fields>
-										<field type="COMBO" label="Principal Page Name" uniqueid="fi-2WHP-36264" template="{{name}}" redirectType="customurl" window="blank" rootUrl="/ui/page/compose/{{id}}">
-											<interactions/>
-										</field>
-									</fields>
-									<actions/>
-									<massActions/>
-									<rowActions>
-										<action type="multi" label="Use as principal page" icon="sk-webicon-font-awesome:magic">
-											<actions>
-												<action type="updateRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context" fieldmodel="variableStore">
-													<defaults>
-														<default valuesource="fieldvalue" field="masterPageId" enclosevalueinquotes="true" value="{{id}}"/>
-														<default valuesource="fieldvalue" field="masterPageContent" enclosevalueinquotes="true" value="{{content}}"/>
-													</defaults>
-													<updates>
-														<update valuesource="fieldvalue" field="masterPageId" enclosevalueinquotes="true" value="{{id}}"/>
-														<update valuesource="fieldvalue" field="masterPageContent" enclosevalueinquotes="true" value="{{content}}"/>
-														<update valuesource="fieldvalue" field="masterPageName" enclosevalueinquotes="true" value="{{name}}"/>
-														<update valuesource="fieldvalue" value="{{name}}_{{$Model.variableStore.data.0.newName}}" field="newName" enclosevalueinquotes="true"/>
-													</updates>
-												</action>
-												<action type="closeModals" closebehavior="close"/>
-												<action type="custom" snippet="normalPageToChildPage"/>
-												<action type="action-sequence" action-sequence-id="08bc0954-07ab-4042-93dd-f4b3266dbdf3">
-													<inputs>
-														<input name="newPageName" value="{{$Model.variableStore.data.0.masterPageName}}-{{name}}"/>
-													</inputs>
-												</action>
-											</actions>
-										</action>
-									</rowActions>
-									<sorting/>
-									<filtering enableSearch="true" searchMethod="server" emptySearchBehavior="query" searchConditionName="search"/>
-									<exportProperties useTableColumns="true" enableExportOptionOnTable="false"/>
-								</skuid__table>
-							</components>
-						</skuid__modal>
-					</action>
+					<action type="showModal" surfaceId="sk-29o1-18914"/>
 				</actions>
 				<description>This popup allows users to pick a principal page for normal-page-to-child-page conversion. The selected page is sent to the variable store.</description>
+				<inputs/>
 			</actionsequence>
-			<actionsequence id="25e9872b-0c61-4447-81f4-4325508f5578" label="clearVariableStore" type="reusable" uniqueid="sk-3Tqu-4753">
+			<actionsequence id="25e9872b-0c61-4447-81f4-4325508f5578" label="clearVariableStore" type="reusable" uniqueId="sk-3Tqu-4753">
 				<actions>
 					<action type="emptyModelData">
 						<models>
 							<model>variableStore</model>
+							<model>sourceAppPages</model>
+							<model>appPagesInApps</model>
+							<model>newAppPages</model>
 						</models>
 					</action>
 				</actions>
-				<description>An easy to remember action to clearing the variable store to ensure we always only have one row.</description>
+				<description>An easy to remember action to clearing the variable store (and the app lookup models) to ensure we always only have one row.</description>
 			</actionsequence>
-			<actionsequence id="08bc0954-07ab-4042-93dd-f4b3266dbdf3" label="promptForName" type="reusable" uniqueid="sk-3V4t-2676">
+			<actionsequence id="08bc0954-07ab-4042-93dd-f4b3266dbdf3" label="promptForName" type="reusable" uniqueId="sk-3V4t-2676">
 				<actions>
-					<action type="showModal">
-						<skuid__modal title="Page" width="90%">
-							<components>
-								<skuid__text uniqueid="sk-3Uno-3087" contents="What would you like to name the new page?"/>
-								<skuid__form uniqueid="sk-3Unk-3049" model="variableStore" mode="edit" labelPlacement="beside" showHeader="true" showSaveCancel="false" showErrorsInline="true">
-									<columns>
-										<column maxWidth="100%">
-											<sections>
-												<section collapsible="no" showHeading="false" title="Section A">
-													<fields>
-														<skuid__field uniqueid="sk-3Unn-3082" id="newName"/>
-													</fields>
-												</section>
-											</sections>
-										</column>
-									</columns>
-								</skuid__form>
-								<skuid__buttonSet uniqueid="sk-3UoV-4666" model="variableStore">
-									<groups>
-										<skuid__buttonGroup>
-											<buttons>
-												<skuid__button uniqueid="sk-3UoV-4671" label="Save" styleSettingsVariant="primary">
-													<actions>
-														<action type="action-sequence" action-sequence-id="8dabbb26-bf41-4f73-97b0-ef87a3d05ca9"/>
-														<action type="closeModals" closebehavior="close"/>
-													</actions>
-												</skuid__button>
-												<skuid__button uniqueid="sk-3UoV-4675" label="Cancel" styleSettingsVariant="primary">
-													<actions>
-														<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
-														<action type="closeAllPopups"/>
-													</actions>
-												</skuid__button>
-											</buttons>
-										</skuid__buttonGroup>
-									</groups>
-								</skuid__buttonSet>
-							</components>
-						</skuid__modal>
-					</action>
+					<action type="showModal" surfaceId="sk-29o1-18915"/>
 				</actions>
 				<description>Prompts the user for the name of their converted page. Uses the variable store and calls the createNewPageFromConvertedContent action sequence. Name defaults are set in the row actions.</description>
 			</actionsequence>
+			<actionsequence id="sk-29o1-18918" label="Create new page" description="created during migration" type="reusable">
+				<actions>
+					<action type="action-sequence" action-sequence-id="8dabbb26-bf41-4f73-97b0-ef87a3d05ca9"/>
+					<action type="closeModals" closebehavior="close"/>
+				</actions>
+				<inputs/>
+			</actionsequence>
+			<actionsequence id="sk-29o1-18919" label="Cancel conversion" description="created during migration" type="reusable">
+				<actions>
+					<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
+					<action type="closeModals" closebehavior="close"/>
+				</actions>
+				<inputs/>
+			</actionsequence>
+			<actionsequence id="sk-29o1-18920" label="Select principal page" description="created during migration" type="reusable">
+				<actions>
+					<action type="updateRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context" fieldmodel="variableStore">
+						<defaults>
+							<default valuesource="fieldvalue" field="masterPageId" enclosevalueinquotes="true" value="{{id}}"/>
+							<default valuesource="fieldvalue" field="masterPageContent" enclosevalueinquotes="true" value="{{content}}"/>
+						</defaults>
+						<updates>
+							<update valuesource="fieldvalue" field="masterPageId" enclosevalueinquotes="true" value="{{id}}"/>
+							<update valuesource="fieldvalue" field="masterPageContent" enclosevalueinquotes="true" value="{{content}}"/>
+							<update valuesource="fieldvalue" field="masterPageName" enclosevalueinquotes="true" value="{{name}}"/>
+							<update valuesource="fieldvalue" value="{{name}}_{{$Model.variableStore.data.0.newName}}" field="newName" enclosevalueinquotes="true"/>
+						</updates>
+					</action>
+					<action type="closeModals" closebehavior="close"/>
+					<action type="custom" snippet="normalPageToChildPage"/>
+					<action type="action-sequence" action-sequence-id="08bc0954-07ab-4042-93dd-f4b3266dbdf3">
+						<inputs>
+							<input name="newPageName" value="{{$Model.variableStore.data.0.masterPageName}}-{{name}}"/>
+						</inputs>
+					</action>
+				</actions>
+				<inputs/>
+			</actionsequence>
 		</actionsequences>
 		<labels/>
+		<statements>
+			<statement label="Render Condition - Action " description="converted from composer logic" uniqueId="sk-29o1-18912" logictype="nested" logic="and">
+				<condition type="blank" operator="!=" fieldmodel="pages" sourcetype="fieldvalue" field="master_page_id" fieldtargetobjects="SkuidLocal" value="null" enclosevalueinquotes="false"/>
+			</statement>
+			<statement label="Render Condition - Action  (2)" description="converted from composer logic" uniqueId="sk-29o1-18913" logictype="nested" logic="and">
+				<condition type="blank" fieldmodel="pages" sourcetype="fieldvalue" fieldtargetobjects="SkuidLocal" enclosevalueinquotes="false" sourceproperty="isNew" operator="=" field="master_page_id"/>
+				<condition type="fieldvalue" operator="!=" enclosevalueinquotes="false" fieldmodel="pages" sourcetype="fieldvalue" field="is_master_page" fieldtargetobjects="SkuidLocal" value="true"/>
+			</statement>
+		</statements>
 	</resources>
+	<background type="none"/>
+	<surfaces>
+		<skuid__modal title="Principal page" width="600px" uniqueId="sk-29o1-18914">
+			<components>
+				<skuid__text contents="Which principal page would you like to use?" uniqueId="sk-3Us7-5276"/>
+				<skuid__table allowColumnOrdering="false" resetPaginationOnQuery="false" showListHeader="true" showListFooter="true" mode="read" model="masterPages" pageSize="10" showSaveCancel="false" showErrorsInline="true" rowHeightStrategy="fit" allowColumnHiding="false" allowSortingByColumn="false" uniqueId="sk-3TiA-1666">
+					<fields>
+						<field type="COMBO" label="Principal Page Name" template="{{name}}" redirectType="customurl" window="blank" rootUrl="/ui/page/compose/{{id}}" uniqueId="fi-2WHP-36264">
+							<interactions/>
+						</field>
+					</fields>
+					<actions/>
+					<massActions/>
+					<rowActions>
+						<action type="multi" label="Use as principal page" icon="sk-webicon-font-awesome:magic" uniqueId="sk-29o1-18917">
+							<tooltip/>
+							<actions label="Select principal page">
+								<action type="updateRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context" fieldmodel="variableStore">
+									<defaults>
+										<default valuesource="fieldvalue" field="masterPageId" enclosevalueinquotes="true" value="{{id}}"/>
+										<default valuesource="fieldvalue" field="masterPageContent" enclosevalueinquotes="true" value="{{content}}"/>
+									</defaults>
+									<updates>
+										<update valuesource="fieldvalue" field="masterPageId" enclosevalueinquotes="true" value="{{id}}"/>
+										<update valuesource="fieldvalue" field="masterPageContent" enclosevalueinquotes="true" value="{{content}}"/>
+										<update valuesource="fieldvalue" field="masterPageName" enclosevalueinquotes="true" value="{{name}}"/>
+										<update valuesource="fieldvalue" value="{{name}}_{{$Model.variableStore.data.0.newName}}" field="newName" enclosevalueinquotes="true"/>
+									</updates>
+								</action>
+								<action type="closeModals" closebehavior="close"/>
+								<action type="custom" snippet="normalPageToChildPage"/>
+								<action type="action-sequence" action-sequence-id="08bc0954-07ab-4042-93dd-f4b3266dbdf3">
+									<inputs>
+										<input name="newPageName" value="{{$Model.variableStore.data.0.masterPageName}}-{{name}}"/>
+									</inputs>
+								</action>
+							</actions>
+						</action>
+					</rowActions>
+					<sorting/>
+					<filtering enableSearch="true" searchMethod="server" emptySearchBehavior="query" searchConditionName="search"/>
+					<exportProperties useTableColumns="true" enableExportOptionOnTable="false"/>
+				</skuid__table>
+			</components>
+			<footer>
+				<components/>
+			</footer>
+			<contextVariables/>
+			<afterCloseActions/>
+		</skuid__modal>
+		<skuid__modal title="Page" width="600px" uniqueId="sk-29o1-18915">
+			<components>
+				<skuid__text contents="What would you like to name the new page?" uniqueId="sk-3Uno-3087"/>
+				<skuid__form model="variableStore" mode="edit" labelPlacement="beside" showHeader="true" showSaveCancel="false" showErrorsInline="true" uniqueId="sk-3Unk-3049">
+					<columns>
+						<column maxWidth="100%">
+							<sections>
+								<section collapsible="no" showHeading="false" title="Section A">
+									<fields>
+										<skuid__field id="newName" uniqueId="sk-3Unn-3082">
+											<interactions/>
+											<validations>
+												<requiredValidation type="required" enable="true"/>
+											</validations>
+										</skuid__field>
+									</fields>
+								</section>
+							</sections>
+						</column>
+					</columns>
+					<styles>
+						<spacing top="2" right="0" bottom="2" left="0"/>
+					</styles>
+				</skuid__form>
+				<skuid__buttonSet model="variableStore" uniqueId="sk-3UoV-4666">
+					<groups>
+						<skuid__buttonGroup>
+							<buttons>
+								<skuid__button label="Save" styleSettingsVariant="primary" uniqueId="sk-3UoV-4671">
+									<actions>
+										<action type="action-sequence" action-sequence-id="sk-29o1-18918"/>
+									</actions>
+									<tooltip/>
+									<hotkeys/>
+								</skuid__button>
+								<skuid__button label="Cancel" styleSettingsVariant="primary" uniqueId="sk-3UoV-4675">
+									<actions>
+										<action type="action-sequence" action-sequence-id="sk-29o1-18919"/>
+									</actions>
+									<tooltip/>
+									<hotkeys/>
+								</skuid__button>
+							</buttons>
+						</skuid__buttonGroup>
+					</groups>
+				</skuid__buttonSet>
+			</components>
+			<footer>
+				<components/>
+			</footer>
+			<contextVariables/>
+			<afterCloseActions/>
+		</skuid__modal>
+	</surfaces>
+	<interactions/>
 </skuid__page>
