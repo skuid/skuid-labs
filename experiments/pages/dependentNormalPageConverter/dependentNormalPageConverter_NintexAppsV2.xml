@@ -163,28 +163,8 @@
 			<rowActions>
 				<action type="multi" label="Convert to normal page" icon="sk-webicon-font-awesome:chain-broken" uniqueId="sk-29o1-18916">
 					<tooltip/>
-					<actions label="Table click">
-						<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
-						<action type="createRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context">
-							<defaults>
-								<default valuesource="fieldvalue" field="oldContent" enclosevalueinquotes="true" value="{{content}}"/>
-								<default valuesource="fieldvalue" field="newName" enclosevalueinquotes="true" value="{{name}}-Detached"/>
-								<default valuesource="fieldvalue" field="apiVersion" enclosevalueinquotes="true" value="{{api_version}}"/>
-								<default valuesource="fieldvalue" field="formatVersion" enclosevalueinquotes="true" value="{{format_version}}"/>
-								<default valuesource="fieldvalue" field="sourcePageId" enclosevalueinquotes="true" value="{{id}}"/>
-							</defaults>
-						</action>
-						<action type="custom" snippet="loadSourceAppContext">
-							<onerroractions>
-								<action type="blockUI" message="There was an error loading the page's app" timeout="3000"/>
-							</onerroractions>
-						</action>
-						<action type="custom" snippet="childPageToNormalPage">
-							<onerroractions>
-								<action type="blockUI" message="There was an error" timeout="3000"/>
-							</onerroractions>
-						</action>
-						<action type="action-sequence" action-sequence-id="08bc0954-07ab-4042-93dd-f4b3266dbdf3"/>
+					<actions>
+						<action type="action-sequence" action-sequence-id="sk-29o1-18921"/>
 					</actions>
 					<renderConditions logictype="and">
 						<condition sourcetype="statement" sourcestatement="sk-29o1-18912"/>
@@ -192,23 +172,8 @@
 				</action>
 				<action type="multi" label="Convert to dependent page" icon="sk-webicon-font-awesome:sitemap" uniqueId="sk-29o1-18916">
 					<tooltip/>
-					<actions label="Table click">
-						<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
-						<action type="createRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context">
-							<defaults>
-								<default valuesource="fieldvalue" field="oldContent" enclosevalueinquotes="true" value="{{content}}"/>
-								<default valuesource="fieldvalue" field="newName" enclosevalueinquotes="true" value="{{name}}"/>
-								<default valuesource="fieldvalue" field="apiVersion" enclosevalueinquotes="true" value="{{api_version}}"/>
-								<default valuesource="fieldvalue" field="formatVersion" enclosevalueinquotes="true" value="{{format_version}}"/>
-								<default valuesource="fieldvalue" field="sourcePageId" enclosevalueinquotes="true" value="{{id}}"/>
-							</defaults>
-						</action>
-						<action type="custom" snippet="loadSourceAppContext">
-							<onerroractions>
-								<action type="blockUI" message="There was an error loading the page's app" timeout="3000"/>
-							</onerroractions>
-						</action>
-						<action type="action-sequence" action-sequence-id="3fd5a006-aecc-4f5a-88bc-0f21be565b1e"/>
+					<actions>
+						<action type="action-sequence" action-sequence-id="sk-29o1-18922"/>
 					</actions>
 					<renderConditions logictype="and">
 						<condition sourcetype="statement" sourcestatement="sk-29o1-18913"/>
@@ -550,6 +515,53 @@ return Promise.resolve(newAppPages.save()).then(function (result) {
 				</actions>
 				<inputs/>
 			</actionsequence>
+			<actionsequence id="sk-29o1-18921" label="Dependent to Standalone" description="" type="reusable">
+				<actions>
+					<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
+					<action type="createRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context">
+						<defaults>
+							<default valuesource="fieldvalue" field="oldContent" enclosevalueinquotes="true" value="{{content}}"/>
+							<default valuesource="fieldvalue" field="newName" enclosevalueinquotes="true" value="{{name}}-Detached"/>
+							<default valuesource="fieldvalue" field="apiVersion" enclosevalueinquotes="true" value="{{api_version}}"/>
+							<default valuesource="fieldvalue" field="formatVersion" enclosevalueinquotes="true" value="{{format_version}}"/>
+							<default valuesource="fieldvalue" field="sourcePageId" enclosevalueinquotes="true" value="{{id}}"/>
+						</defaults>
+					</action>
+					<action type="custom" snippet="loadSourceAppContext">
+						<onerroractions>
+							<action type="blockUI" message="There was an error loading the page's app" timeout="3000"/>
+						</onerroractions>
+					</action>
+					<action type="custom" snippet="childPageToNormalPage">
+						<onerroractions>
+							<action type="blockUI" message="There was an error" timeout="3000"/>
+						</onerroractions>
+					</action>
+					<action type="action-sequence" action-sequence-id="08bc0954-07ab-4042-93dd-f4b3266dbdf3"/>
+				</actions>
+				<inputs/>
+			</actionsequence>
+			<actionsequence id="sk-29o1-18922" label="Standalone to Dependent" description="" type="reusable">
+				<actions>
+					<action type="action-sequence" action-sequence-id="25e9872b-0c61-4447-81f4-4325508f5578"/>
+					<action type="createRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context">
+						<defaults>
+							<default valuesource="fieldvalue" field="oldContent" enclosevalueinquotes="true" value="{{content}}"/>
+							<default valuesource="fieldvalue" field="newName" enclosevalueinquotes="true" value="{{name}}"/>
+							<default valuesource="fieldvalue" field="apiVersion" enclosevalueinquotes="true" value="{{api_version}}"/>
+							<default valuesource="fieldvalue" field="formatVersion" enclosevalueinquotes="true" value="{{format_version}}"/>
+							<default valuesource="fieldvalue" field="sourcePageId" enclosevalueinquotes="true" value="{{id}}"/>
+						</defaults>
+					</action>
+					<action type="custom" snippet="loadSourceAppContext">
+						<onerroractions>
+							<action type="blockUI" message="There was an error loading the page's app" timeout="3000"/>
+						</onerroractions>
+					</action>
+					<action type="action-sequence" action-sequence-id="3fd5a006-aecc-4f5a-88bc-0f21be565b1e"/>
+				</actions>
+				<inputs/>
+			</actionsequence>
 		</actionsequences>
 		<labels/>
 		<statements>
@@ -578,32 +590,15 @@ return Promise.resolve(newAppPages.save()).then(function (result) {
 					<rowActions>
 						<action type="multi" label="Use as principal page" icon="sk-webicon-font-awesome:magic" uniqueId="sk-29o1-18917">
 							<tooltip/>
-							<actions label="Select principal page">
-								<action type="updateRow" model="variableStore" appendorprepend="prepend" defaultmodefornewitems="edit" affectedrows="context" fieldmodel="variableStore">
-									<defaults>
-										<default valuesource="fieldvalue" field="masterPageId" enclosevalueinquotes="true" value="{{id}}"/>
-										<default valuesource="fieldvalue" field="masterPageContent" enclosevalueinquotes="true" value="{{content}}"/>
-									</defaults>
-									<updates>
-										<update valuesource="fieldvalue" field="masterPageId" enclosevalueinquotes="true" value="{{id}}"/>
-										<update valuesource="fieldvalue" field="masterPageContent" enclosevalueinquotes="true" value="{{content}}"/>
-										<update valuesource="fieldvalue" field="masterPageName" enclosevalueinquotes="true" value="{{name}}"/>
-										<update valuesource="fieldvalue" value="{{name}}_{{$Model.variableStore.data.0.newName}}" field="newName" enclosevalueinquotes="true"/>
-									</updates>
-								</action>
-								<action type="closeModals" closebehavior="close"/>
-								<action type="custom" snippet="normalPageToChildPage"/>
-								<action type="action-sequence" action-sequence-id="08bc0954-07ab-4042-93dd-f4b3266dbdf3">
-									<inputs>
-										<input name="newPageName" value="{{$Model.variableStore.data.0.masterPageName}}-{{name}}"/>
-									</inputs>
-								</action>
+							<actions>
+								<action type="action-sequence" action-sequence-id="sk-29o1-18920"/>
 							</actions>
 						</action>
 					</rowActions>
 					<sorting/>
 					<filtering enableSearch="true" searchMethod="server" emptySearchBehavior="query" searchConditionName="search"/>
 					<exportProperties useTableColumns="true" enableExportOptionOnTable="false"/>
+					<interactions/>
 				</skuid__table>
 			</components>
 			<footer>
